@@ -1,75 +1,82 @@
 services:
   api-gateway:
-    build:
-      context: ./api-gateway
-      dockerfile: Dockerfile
+    build: ./api-gateway
     ports:
       - "3000:3000"
     env_file: ./api-gateway/.env
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - RABBITMQ_URL=amqp://rabbitmq:5672
     depends_on:
       rabbitmq:
         condition: service_healthy
       redis:
         condition: service_healthy
+    networks:
+      - app-network
 
   user-service:
-    build:
-      context: ./user-service
-      dockerfile: Dockerfile
-    ports:
-      - "3001:3001"
+    build: ./user-service
     env_file: ./user-service/.env
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - RABBITMQ_URL=amqp://rabbitmq:5672
     depends_on:
       rabbitmq:
         condition: service_healthy
       redis:
         condition: service_healthy
+    networks:
+      - app-network
 
   post-service:
-    build:
-      context: ./post-service
-      dockerfile: Dockerfile
-    ports:
-      - "3002:3002"
+    build: ./post-service
     env_file: ./post-service/.env
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - RABBITMQ_URL=amqp://rabbitmq:5672
     depends_on:
       rabbitmq:
         condition: service_healthy
       redis:
         condition: service_healthy
+    networks:
+      - app-network
 
   media-service:
-    build:
-      context: ./media-service
-      dockerfile: Dockerfile
-    ports:
-      - "3003:3003"
+    build: ./media-service
     env_file: ./media-service/.env
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - RABBITMQ_URL=amqp://rabbitmq:5672
     depends_on:
       rabbitmq:
         condition: service_healthy
       redis:
         condition: service_healthy
+    networks:
+      - app-network
 
   search-service:
-    build:
-      context: ./search-service
-      dockerfile: Dockerfile
-    ports:
-      - "3004:3004"
+    build: ./search-service
     env_file: ./search-service/.env
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - RABBITMQ_URL=amqp://rabbitmq:5672
     depends_on:
       rabbitmq:
         condition: service_healthy
       redis:
         condition: service_healthy
+    networks:
+      - app-network
 
   rabbitmq:
     image: rabbitmq:4-management
     container_name: rabbitmq
     ports:
-      - "5672:5672"   # AMQP protocol port
-      - "15672:15672" # Management UI port
+      - "5672:5672"
+      - "15672:15672"
     environment:
       - RABBITMQ_DEFAULT_USER=guest
       - RABBITMQ_DEFAULT_PASS=guest
@@ -78,6 +85,8 @@ services:
       interval: 30s
       timeout: 10s
       retries: 5
+    networks:
+      - app-network
 
   redis:
     image: redis:latest
@@ -89,3 +98,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
